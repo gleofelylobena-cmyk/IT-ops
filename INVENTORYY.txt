@@ -1,0 +1,85 @@
+@echo off
+title IT Operations Device Inventory System
+color 0A
+
+echo ==================================================
+echo    IT Operations Device Inventory System (SUCH)
+echo ==================================================
+echo.
+
+:: Check if Python is installed
+python --version >nul 2>&1
+if errorlevel 1 (
+    echo [ERROR] Python is not installed or not in PATH!
+    echo.
+    echo Please install Python from https://www.python.org/downloads/
+    echo Make sure to check "Add Python to PATH" during installation.
+    echo.
+    pause
+    exit /b 1
+)
+
+echo [✓] Python detected
+echo.
+
+:: Check if the Python script exists
+if not exist "it_inventory.py" (
+    echo [ERROR] it_inventory.py not found in current directory!
+    echo.
+    echo Current directory: %cd%
+    echo.
+    echo Please make sure the batch file is in the same folder as it_inventory.py
+    echo.
+    pause
+    exit /b 1
+)
+
+echo [✓] Script found
+echo.
+
+:: Check if openpyxl is installed (optional, for better Excel export)
+python -c "import openpyxl" 2>nul
+if errorlevel 1 (
+    echo [INFO] openpyxl not found - Excel export will use CSV format
+    echo [INFO] To enable Excel export, install: pip install openpyxl
+    echo.
+) else (
+    echo [✓] openpyxl detected - Excel export enabled
+    echo.
+)
+
+:: Kill any existing process on port 8080
+echo Checking for existing processes on port 8080...
+for /f "tokens=5" %%a in ('netstat -ano ^| findstr :8080 ^| findstr LISTENING') do (
+    echo Killing process PID: %%a
+    taskkill /F /PID %%a >nul 2>&1
+)
+echo.
+
+:: Launch the inventory system
+echo Starting server...
+echo.
+echo The system will open in your default browser shortly.
+echo Press Ctrl+C in this window to stop the server when done.
+echo.
+
+:: Start the Python script
+start /B python it_inventory.py
+
+:: Wait for server to start
+timeout /t 3 /nobreak >nul
+
+:: Open browser
+start http://localhost:8080
+
+:: Keep window open to show server output
+echo.
+echo ==================================================
+echo    Server is running! Close this window to stop.
+echo ==================================================
+echo.
+
+:: Wait for user to press Ctrl+C
+:loop
+timeout /t 1 /nobreak >nul
+goto loop
